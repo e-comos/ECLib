@@ -6,7 +6,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define PROCESS_SERVICE_PID  2
+#define PROCESS_SERVICE_PID  SERVICE_PROCESS_MANAGER
 #define PROCESS_CMD_NEW      0x2001
 #define PROCESS_CMD_SETFLAGS 0x2002
 #define PROCESS_CMD_START    0x2003

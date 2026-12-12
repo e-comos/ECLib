@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <errno.h>
 #include <eclib/ula.h>
+#include <eclib/service_ids.h>
 
 /* Set errno and return a negative error code in one step */
 #define SLFD_ERR(e) (errno = (e), -(e))
@@ -267,6 +268,10 @@ struct fs_dirent {
 int stat(const char *path, struct stat *buf);
 int mkdir(const char *path, uint32_t attr_mask);
 int rmdir(const char *path);
+int chmod(const char *path, uint32_t attr_mask);
+int chown(const char *path, uint32_t creator_level);
+int symlink(const char *target, const char *linkpath);
+ssize_t readlink(const char *path, char *buf, size_t bufsiz);
 fid_t fs_opendir(const char *path);
 int fs_readdir(fid_t dir, struct fs_dirent *ent);
 int fs_closedir(fid_t dir);

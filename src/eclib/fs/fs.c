@@ -3,109 +3,175 @@
  * SLFD v10.3 - Extended File System Operations
  */
 #include <slfd.h>
+#include <eclib/fs_protocol.h>
+#include "../io/fs_client.h"
 #include <string.h>
 
-#define FS_SERVICE_PID  3
-#define FS_CMD_STAT     0x3010
-#define FS_CMD_MKDIR    0x3011
-#define FS_CMD_RMDIR    0x3012
-#define FS_CMD_OPENDIR  0x3013
-#define FS_CMD_READDIR  0x3014
-#define FS_CMD_CLOSEDIR 0x3015
-#define FS_CMD_UNLINK   0x3016
-#define FS_CMD_RENAME   0x3017
-
-static int fs_ext_call(uint32_t cmd, const void *req, size_t req_len,
-                       void *resp, size_t resp_len) {
-    ipc_message_t msg = {0};
-    msg.type   = cmd;
-    msg.target = FS_SERVICE_PID;
-    msg.size   = (req_len > IPC_MAX_DATA_SIZE) ? IPC_MAX_DATA_SIZE : (uint32_t)req_len;
-    if (req && req_len) memcpy(msg.data, req, msg.size);
-    if (sys_ipc_send(FS_SERVICE_PID, &msg) != 0) return SLFD_ERR(EAGAIN);
-    ipc_message_t reply = {0};
-    if (sys_ipc_receive(&reply) != 0) return SLFD_ERR(EAGAIN);
-    if (resp && resp_len) memcpy(resp, reply.data, resp_len);
-    return 0;
+static int copy_path(char dst[256], const char *path)
+{
+	size_t len = strlen(path);
+	if (len >= 256)
+		return SLFD_ERR(ENAMETOOLONG);
+	memcpy(dst, path, len + 1);
+	return 0;
 }
 
-int stat(const char *path, struct stat *buf) {
-    if (!path || !buf) return SLFD_ERR(EINVAL);
-    struct { char path[256]; struct stat st; int err; } req = {0};
-    strncpy(req.path, path, sizeof(req.path) - 1);
-    struct { struct stat st; int err; } resp = {0};
-    if (fs_ext_call(FS_CMD_STAT, &req, sizeof(req), &resp, sizeof(resp)) != 0)
-        return SLFD_ERR(EAGAIN);
-    *buf = resp.st;
-    return resp.err ? -resp.err : 0;
+int stat(const char *path, struct stat *buf)
+{
+	if (!path || !buf)
+		return SLFD_ERR(EINVAL);
+	fs_path_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	uint32_t received = 0;
+	int64_t result = fs_client_call(FS_CMD_STAT, &request, sizeof(request),
+									buf, sizeof(*buf), &received);
+	if (result < 0)
+		return (int)result;
+	if (received != sizeof(*buf))
+		return SLFD_ERR(EIO);
+	return (int)result;
 }
 
-int mkdir(const char *path, uint32_t attr_mask) {
-    if (!path) return SLFD_ERR(EINVAL);
-    struct { char path[256]; uint32_t attr; } req = {0};
-    strncpy(req.path, path, sizeof(req.path) - 1);
-    req.attr = attr_mask;
-    int err = 0;
-    if (fs_ext_call(FS_CMD_MKDIR, &req, sizeof(req), &err, sizeof(err)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return err ? -err : 0;
+int mkdir(const char *path, uint32_t attr_mask)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	fs_path_value_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	request.value = attr_mask;
+	return (int)fs_client_call(FS_CMD_MKDIR, &request, sizeof(request),
+							   0, 0, 0);
 }
 
-int rmdir(const char *path) {
-    if (!path) return SLFD_ERR(EINVAL);
-    char req[256] = {0};
-    strncpy(req, path, sizeof(req) - 1);
-    int err = 0;
-    if (fs_ext_call(FS_CMD_RMDIR, req, sizeof(req), &err, sizeof(err)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return err ? -err : 0;
+int rmdir(const char *path)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	fs_path_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	return (int)fs_client_call(FS_CMD_RMDIR, &request, sizeof(request),
+							   0, 0, 0);
 }
 
-fid_t fs_opendir(const char *path) {
-    if (!path) return SLFD_ERR(EINVAL);
-    char req[256] = {0};
-    strncpy(req, path, sizeof(req) - 1);
-    struct { int fid; int err; } resp = {0};
-    if (fs_ext_call(FS_CMD_OPENDIR, req, sizeof(req), &resp, sizeof(resp)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return resp.err ? SLFD_ERR(resp.err) : resp.fid;
+int fs_opendir(const char *path)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	fs_path_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	return (int)fs_client_call(FS_CMD_OPENDIR, &request, sizeof(request),
+							   0, 0, 0);
 }
 
-int fs_readdir(fid_t dir, struct fs_dirent *ent) {
-    if (!ent) return SLFD_ERR(EINVAL);
-    struct { int dir; struct fs_dirent e; int err; int more; } resp = {0};
-    if (fs_ext_call(FS_CMD_READDIR, &dir, sizeof(dir), &resp, sizeof(resp)) != 0)
-        return SLFD_ERR(EAGAIN);
-    if (resp.err) return -resp.err;
-    if (resp.more == 0) return 0;
-    *ent = resp.e;
-    return 1;
+int fs_readdir(fid_t dir, struct fs_dirent *ent)
+{
+	if (!ent)
+		return SLFD_ERR(EINVAL);
+	int32_t request = dir;
+	uint32_t received = 0;
+	int64_t result = fs_client_call(FS_CMD_READDIR, &request, sizeof(request),
+									ent, sizeof(*ent), &received);
+	if (result < 0)
+		return (int)result;
+	if (result == 0)
+		return 0;
+	if (result != 1 || received != sizeof(*ent))
+		return SLFD_ERR(EIO);
+	return 1;
 }
 
-int fs_closedir(fid_t dir) {
-    int err = 0;
-    if (fs_ext_call(FS_CMD_CLOSEDIR, &dir, sizeof(dir), &err, sizeof(err)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return err ? -err : 0;
+int fs_closedir(fid_t dir)
+{
+	int32_t request = dir;
+	return (int)fs_client_call(FS_CMD_CLOSEDIR, &request, sizeof(request),
+							   0, 0, 0);
 }
 
-int fs_unlink(const char *path) {
-    if (!path) return SLFD_ERR(EINVAL);
-    char req[256] = {0};
-    strncpy(req, path, sizeof(req) - 1);
-    int err = 0;
-    if (fs_ext_call(FS_CMD_UNLINK, req, sizeof(req), &err, sizeof(err)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return err ? -err : 0;
+int fs_unlink(const char *path)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	char request[256] = {0};
+	if (copy_path(request, path) < 0)
+		return -errno;
+	return (int)fs_client_call(FS_CMD_UNLINK, request, sizeof(request),
+							   0, 0, 0);
 }
 
-int fs_rename(const char *oldpath, const char *newpath) {
-    if (!oldpath || !newpath) return SLFD_ERR(EINVAL);
-    struct { char old[256]; char new[256]; } req = {0};
-    strncpy(req.old, oldpath, sizeof(req.old) - 1);
-    strncpy(req.new, newpath, sizeof(req.new) - 1);
-    int err = 0;
-    if (fs_ext_call(FS_CMD_RENAME, &req, sizeof(req), &err, sizeof(err)) != 0)
-        return SLFD_ERR(EAGAIN);
-    return err ? -err : 0;
+int fs_rename(const char *oldpath, const char *newpath)
+{
+	if (!oldpath || !newpath)
+		return SLFD_ERR(EINVAL);
+	fs_path_pair_request_t request = {0};
+	if (copy_path(request.oldpath, oldpath) < 0 ||
+		copy_path(request.newpath, newpath) < 0)
+		return -errno;
+	return (int)fs_client_call(FS_CMD_RENAME, &request, sizeof(request),
+							   0, 0, 0);
+}
+
+int chmod(const char *path, uint32_t attr_mask)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	fs_path_value_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	request.value = attr_mask;
+	return (int)fs_client_call(FS_CMD_CHMOD, &request, sizeof(request),
+							   0, 0, 0);
+}
+
+int chown(const char *path, uint32_t creator_level)
+{
+	if (!path)
+		return SLFD_ERR(EINVAL);
+	fs_path_value_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	request.value = creator_level;
+	return (int)fs_client_call(FS_CMD_CHOWN, &request, sizeof(request),
+							   0, 0, 0);
+}
+
+int symlink(const char *target, const char *linkpath)
+{
+	if (!target || !linkpath)
+		return SLFD_ERR(EINVAL);
+	fs_symlink_request_t request = {0};
+	if (copy_path(request.target, target) < 0 ||
+		copy_path(request.linkpath, linkpath) < 0)
+		return -errno;
+	return (int)fs_client_call(FS_CMD_SYMLINK, &request, sizeof(request),
+							   0, 0, 0);
+}
+
+ssize_t readlink(const char *path, char *buf, size_t bufsiz)
+{
+	if (!path || !buf)
+		return SLFD_ERR(EINVAL);
+	if (bufsiz == 0)
+		return SLFD_ERR(ERANGE);
+	fs_readlink_request_t request = {0};
+	if (copy_path(request.path, path) < 0)
+		return -errno;
+	request.capacity = bufsiz;
+
+	uint32_t received = 0;
+	int64_t result = fs_client_call(FS_CMD_READLINK, &request, sizeof(request),
+									buf, bufsiz > UINT32_MAX ? UINT32_MAX :
+									(uint32_t)bufsiz, &received);
+	if (result == SLFD_ERR(EMSGSIZE))
+		return SLFD_ERR(ERANGE);
+	if (result < 0)
+		return (ssize_t)result;
+	if (received == 0 || buf[received - 1] != '\0')
+		return SLFD_ERR(EIO);
+	if ((size_t)result >= received)
+		return SLFD_ERR(EIO);
+	return (ssize_t)result;
 }
