@@ -8,15 +8,13 @@
 static uint32_t cached_fs_thread;
 static uint32_t next_sequence;
 
-static uint32_t allocate_sequence(void)
-{
+static uint32_t allocate_sequence(void) {
 	return __sync_add_and_fetch(&next_sequence, 1u);
 }
 
-static int lookup_service(uint32_t service_id, uint32_t *thread_id)
-{
+static int lookup_service(uint32_t service_id, uint32_t* thread_id) {
 	ipc_message_t message = {0};
-	service_lookup_request_t lookup = { .service_id = service_id };
+	service_lookup_request_t lookup = {.service_id = service_id};
 	uint32_t sequence = allocate_sequence();
 
 	message.type = MSG_SERVICE_LOOKUP;
@@ -31,9 +29,9 @@ static int lookup_service(uint32_t service_id, uint32_t *thread_id)
 	if (sys_ipc_receive(&message) != 0)
 		return SLFD_ERR(EAGAIN);
 	if (message.type != MSG_SERVICE_LOOKUP ||
-		message.source != INIT_SERVICE_THREAD_ID ||
-		message.sequence != sequence ||
-		message.size < sizeof(service_lookup_reply_t))
+	    message.source != INIT_SERVICE_THREAD_ID ||
+	    message.sequence != sequence ||
+	    message.size < sizeof(service_lookup_reply_t))
 		return SLFD_ERR(EIO);
 
 	service_lookup_reply_t result;
@@ -48,14 +46,13 @@ static int lookup_service(uint32_t service_id, uint32_t *thread_id)
 	return 0;
 }
 
-int64_t fs_client_call(uint32_t command, const void *request_data,
-					   uint32_t request_size, void *response_data,
-					   uint32_t response_capacity,
-					   uint32_t *response_size)
-{
+int64_t fs_client_call(uint32_t command, const void* request_data,
+                       uint32_t request_size, void* response_data,
+                       uint32_t response_capacity,
+                       uint32_t* response_size) {
 	if (request_size > IPC_MAX_DATA_SIZE ||
-		(request_size != 0 && request_data == 0) ||
-		(response_capacity != 0 && response_data == 0))
+	    (request_size != 0 && request_data == 0) ||
+	    (response_capacity != 0 && response_data == 0))
 		return SLFD_ERR(EINVAL);
 
 	if (response_size)
@@ -69,7 +66,7 @@ int64_t fs_client_call(uint32_t command, const void *request_data,
 
 		if (cached_fs_thread == 0) {
 			int lookup_result =
-				lookup_service(SERVICE_FILE_SYSTEM, &cached_fs_thread);
+			    lookup_service(SERVICE_FILE_SYSTEM, &cached_fs_thread);
 			if (lookup_result < 0) {
 				errno = -lookup_result;
 				return lookup_result;
@@ -92,9 +89,9 @@ int64_t fs_client_call(uint32_t command, const void *request_data,
 		if (sys_ipc_receive(&reply) != 0)
 			return SLFD_ERR(EAGAIN);
 		if (reply.type != MSG_FS_REPLY ||
-			reply.source != cached_fs_thread ||
-			reply.sequence != sequence ||
-			reply.size < sizeof(fs_reply_header_t))
+		    reply.source != cached_fs_thread ||
+		    reply.sequence != sequence ||
+		    reply.size < sizeof(fs_reply_header_t))
 			return SLFD_ERR(EIO);
 
 		fs_reply_header_t header;
@@ -105,7 +102,7 @@ int64_t fs_client_call(uint32_t command, const void *request_data,
 			return SLFD_ERR(EMSGSIZE);
 		if (header.payload_size && response_data)
 			memcpy(response_data, reply.data + sizeof(header),
-				   header.payload_size);
+			       header.payload_size);
 		if (response_size)
 			*response_size = header.payload_size;
 		int64_t result = header.result;

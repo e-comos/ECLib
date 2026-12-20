@@ -1,17 +1,17 @@
 /**
  * ECLib - E-comOS C Library
  * Copyright (C) 2026 Saladin5101
- * 
+ *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation; either
  * version 2.1 of the License, or (at your option) any later version.
- * 
+ *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
@@ -24,18 +24,18 @@
 #define STDDEF_H
 // -------------------------- Core Macro Definition (C99 7.19.3) --------------------------
 // Null pointer constant: represents an invalid or uninitialized pointer
-#define NULL ((void *)0)
+#define NULL ((void*)0)
 
 // -------------------------- Core Type Definitions (C99 7.19.1 & 7.19.2) --------------------------
 // size_t: unsigned integer type for representing object sizes, array indices, and return values of sizeof
 #if defined(__x86_64__) || defined(__aarch64__) || defined(__riscv) && __riscv_xlen == 64
-    // 64-bit system
-    typedef unsigned long size_t;
-    #define ECON_ARCH_64BIT
+// 64-bit system
+typedef unsigned long size_t;
+#define ECON_ARCH_64BIT
 #else
-    // 32-bit system (default)
-    typedef unsigned int size_t;
-    #define ECON_ARCH_32BIT
+// 32-bit system (default)
+typedef unsigned int size_t;
+#define ECON_ARCH_32BIT
 #endif
 
 // ptrdiff_t: signed integer type for representing the difference between two pointers
@@ -52,5 +52,5 @@ typedef unsigned short wchar_t;
 //   - type: the type of the structure
 //   - member: the name of the member within the structure
 // Return: the offset of the member (as size_t) from the start of the structure
-#define offsetof(type, member) ((size_t) &((type *)0)->member)
+#define offsetof(type, member) ((size_t)&((type*)0)->member)
 #endif /* STDDEF_H */

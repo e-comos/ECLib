@@ -1,17 +1,17 @@
 /**
  * ECLib - E-comOS C Library
  * Copyright (C) 2026 Saladin5101
- * 
+ *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation; either
  * version 2.1 of the License, or (at your option) any later version.
- * 
+ *
  * This library is distributed in the hope that it will be useful
  * but WITHOUT ANY WARRANTY; without even implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Softwar
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
@@ -38,20 +38,20 @@
 #define FOPEN_MAX 8
 
 // File positioning constants (7.23.9.2 fseek function)
-#define SEEK_SET 0  // Set position to offset from the start of the file
-#define SEEK_CUR 1  // Set position to current position plus offset
-#define SEEK_END 2  // Set position to end of file plus offset
+#define SEEK_SET 0 // Set position to offset from the start of the file
+#define SEEK_CUR 1 // Set position to current position plus offset
+#define SEEK_END 2 // Set position to end of file plus offset
 
 // -------------------------- C99 Required Types --------------------------
 // 7.23.2 Types
 // File stream object (C99 required, encapsulates stream state for terminal/file I/O)
 // For E-comOS v0.1: only supports terminal stdin/stdout/stderr
 typedef struct FILE {
-    int fd;                 // File descriptor (0=stdin, 1=stdout, 2=stderr for v0.1)
-    char* buf;              // I/O buffer (unused for v0.1, reserved for future caching)
-    size_t buf_size;        // Buffer size (matches BUFSIZ for C99 compliance)
-    int error;              // Stream error flag (0=no error, non-zero=error occurred)
-    int eof;                // Stream EOF flag (0=no EOF, non-zero=EOF reached)
+	int fd;          // File descriptor (0=stdin, 1=stdout, 2=stderr for v0.1)
+	char* buf;       // I/O buffer (unused for v0.1, reserved for future caching)
+	size_t buf_size; // Buffer size (matches BUFSIZ for C99 compliance)
+	int error;       // Stream error flag (0=no error, non-zero=error occurred)
+	int eof;         // Stream EOF flag (0=no EOF, non-zero=EOF reached)
 } FILE;
 
 // File position type (C99 required, for file positioning operations)
@@ -67,9 +67,9 @@ char term_read_char(void);
 
 // -------------------------- C99 Required Global Streams --------------------------
 // 7.23.3 Standard streams (C99 requires stdin/stdout/stderr to be declared)
-extern FILE* stdin;    // Standard input (keyboard, fd=0)
-extern FILE* stdout;   // Standard output (terminal, fd=1)
-extern FILE* stderr;   // Standard error (terminal, fd=2)
+extern FILE* stdin;  // Standard input (keyboard, fd=0)
+extern FILE* stdout; // Standard output (terminal, fd=1)
+extern FILE* stderr; // Standard error (terminal, fd=2)
 
 // -------------------------- C99 Required Function Prototypes (Full Set) --------------------------
 // 7.23.4 Formatted input/output functions (stubs for v0.1, core implemented later)
@@ -87,7 +87,7 @@ int getc(FILE* stream);
 int getchar(void);
 int fputc(int c, FILE* stream);
 int putc(int c, FILE* stream);
-int fflush(FILE *stream);
+int fflush(FILE* stream);
 char* fgets(char* s, int n, FILE* stream);
 int puts(const char* s);
 

@@ -1,17 +1,17 @@
 /**
  * ECLib - E-comOS C Library
  * Copyright (C) 2026 Saladin5101
- * 
+ *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
  * License as published by the Free Software Foundation; either
  * version 2.1 of the License, or (at your option) any later version.
- * 
+ *
  * This library is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
  * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
  * Lesser General Public License for more details.
- * 
+ *
  * You should have received a copy of the GNU Lesser General Public
  * License along with this library; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301
@@ -78,12 +78,12 @@ char* strncat(char* restrict dest, const char* restrict src, size_t n);
 
 // ========== Comparison functions ===========
 /**
-* Compare memory regions
-* @param s1 Memory region 1
-* @param s2 Memory region 2
-* @param n The number of bytes to compare
-* @return An integer, less than 0 means s1 < s2, equal to 0 means s1 = s2, greater than 0 means s1 > s2
-*/
+ * Compare memory regions
+ * @param s1 Memory region 1
+ * @param s2 Memory region 2
+ * @param n The number of bytes to compare
+ * @return An integer, less than 0 means s1 < s2, equal to 0 means s1 = s2, greater than 0 means s1 > s2
+ */
 int memcmp(const void* s1, const void* s2, size_t n);
 
 /**
@@ -179,17 +179,17 @@ size_t strspn(const char* s1, const char* s2);
 size_t strcspn(const char* s1, const char* s2);
 
 /**
-* Split the string
-* @param str The string to split (pass in the string on the first call, pass NULL on subsequent calls)
-* @param delim The delimiter string
-* @return A pointer to the next delimiter; returns NULL if no more delimiters are found
-*/ 
+ * Split the string
+ * @param str The string to split (pass in the string on the first call, pass NULL on subsequent calls)
+ * @param delim The delimiter string
+ * @return A pointer to the next delimiter; returns NULL if no more delimiters are found
+ */
 char* strtok(char* restrict str, const char* restrict delim);
 
 /**
-* Find the error message string
-* @param errnum The error number
-* @return A pointer to the error message string
-*/ 
+ * Find the error message string
+ * @param errnum The error number
+ * @return A pointer to the error message string
+ */
 char* strerror(int errnum);
 #endif /* STRING_H */

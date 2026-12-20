@@ -12,8 +12,8 @@ typedef int eclib_err_t;
 #define ECLIB_FILE_INVALID (-1)
 
 static inline eclib_err_t set_last_err(eclib_err_t err) {
-    errno = (err < 0) ? -err : err;
-    return err;
+	errno = (err < 0) ? -err : err;
+	return err;
 }
 
 #endif

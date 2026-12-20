@@ -28,7 +28,9 @@
 #define SYS_INFO_SYS 21
 #define SYS_GETRANDOM 22
 #define SYS_HLUD_REQUEST 23
-
+#define SYS_SET_CREDIT 200
+#define SYS_PCB_FREE 201
+#define SYS_THREAD_ABORT 202
 
 long syscall(long number, ...);
 
